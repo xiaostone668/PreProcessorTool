@@ -109,6 +109,7 @@ void STEPReader::displayShape(const Handle(AIS_InteractiveContext)& context, boo
     // Remove previous shape if exists
     if (!m_aisShape.IsNull()) {
         context->Remove(m_aisShape, Standard_False);
+        m_aisShape.Nullify();
     }
 
     // Create AIS shape
@@ -118,13 +119,22 @@ void STEPReader::displayShape(const Handle(AIS_InteractiveContext)& context, boo
     m_aisShape->SetColor(Quantity_NOC_YELLOW);
     m_aisShape->SetDisplayMode(AIS_Shaded);
 
-    // Display shape
-    context->Display(m_aisShape, Standard_True);
+    // Display shape: use Standard_False to avoid immediate redraw
+    // (caller is responsible for calling FitAll + Redraw on the view)
+    context->Display(m_aisShape, Standard_False);
 
     if (fitAll) {
-        Handle(V3d_View) view = context->CurrentViewer()->ActiveView();
-        if (!view.IsNull()) {
-            view->Redraw();
+        // Safely iterate active views for FitAll
+        Handle(V3d_Viewer) viewer = context->CurrentViewer();
+        if (!viewer.IsNull()) {
+            viewer->InitActiveViews();
+            if (viewer->MoreActiveViews()) {
+                Handle(V3d_View) view = viewer->ActiveView();
+                if (!view.IsNull()) {
+                    view->FitAll();
+                    view->Redraw();
+                }
+            }
         }
     }
 }

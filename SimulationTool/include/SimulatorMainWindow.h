@@ -23,6 +23,12 @@
 #include <Aspect_DisplayConnection.hxx>
 #include <OpenGl_GraphicDriver.hxx>
 
+#include "OccViewWidget.h"
+#include "GeomIPC.h"
+
+#include <QSharedMemory>
+#include <QTimer>
+
 // Forward declarations
 class SimulationEngine;
 class STEPReader;
@@ -65,6 +71,10 @@ private slots:
     void onSimulationFinished();
     void onSimulationError(const QString& error);
 
+    // GeomProcessor IPC
+    void onSendToGeomProcessor();
+    void onPollGeomResult();
+
 private:
     // UI setup methods
     void setupUI();
@@ -90,15 +100,14 @@ private:
     QAction* m_stopAction;
 
     // Central widget - 3D View
-    QWidget* m_centralWidget;
-    QWidget* m_occWidget;
+    QWidget*       m_centralWidget;
+    OccViewWidget* m_occViewWidget;   ///< native OCC viewport (replaces m_occWidget)
 
-    // OpenCASCADE components
+    // OpenCASCADE components (viewer + context owned here; view owned by OccViewWidget)
     Handle(Aspect_DisplayConnection) m_displayConnection;
-    Handle(OpenGl_GraphicDriver) m_graphicDriver;
-    Handle(V3d_Viewer) m_viewer;
-    Handle(V3d_View) m_view;
-    Handle(AIS_InteractiveContext) m_context;
+    Handle(OpenGl_GraphicDriver)     m_graphicDriver;
+    Handle(V3d_Viewer)               m_viewer;
+    Handle(AIS_InteractiveContext)   m_context;
 
     // Parameter panel
     QDockWidget* m_parameterDock;
@@ -120,6 +129,12 @@ private:
     // State
     QString m_currentFilePath;
     bool m_isSimulationRunning;
+
+    // GeomProcessor IPC
+    QSharedMemory* m_geomIpcShm       = nullptr;
+    QTimer*        m_resultPollTimer  = nullptr;
+    uint32_t       m_geomSeqNo        = 0;
+    QAction*       m_sendToGeomAction = nullptr;
 };
 
 #endif // SIMULATORMAINWINDOW_H
