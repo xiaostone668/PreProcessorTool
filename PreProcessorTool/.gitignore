@@ -1,0 +1,6 @@
+build_cmake/
+runs/
+*.user
+*.VC.db
+*.VC.VC.opendb
+*.suo
